@@ -68,6 +68,7 @@ import com.example.model.ThemeMode
 import com.example.model.ToneSource
 import com.example.model.UserPreferences
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -225,7 +226,11 @@ fun SettingsScreen(
                                 )
                                 Text(
                                     text = if (isCloudMode) {
-                                        Firebase.auth.currentUser?.email ?: "Signed in with Google"
+                                        if (FirebaseApp.getApps(context).isNotEmpty()) {
+                                            Firebase.auth.currentUser?.email ?: "Signed in with Google"
+                                        } else {
+                                            "Offline Mode"
+                                        }
                                     } else {
                                         "All reminders and streaks stay strictly on this device."
                                     },
