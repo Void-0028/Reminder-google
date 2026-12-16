@@ -27,6 +27,16 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
+      - name: Provide fallback default_web_client_id if google-services.json is missing
+        run: |
+          if [ ! -f app/google-services.json ]; then
+            cat > app/src/main/res/values/google_services_fallback.xml <<'XMLEOF'
+          <resources>
+              <string name="default_web_client_id" translatable="false">placeholder-client-id</string>
+          </resources>
+          XMLEOF
+          fi
+
       - name: Generate release keystore if missing
         run: |
           if [ ! -f my-upload-key.jks ]; then
