@@ -8,6 +8,7 @@ import com.example.data.local.AppModeDataStore
 import com.example.data.local.LocalRoomRepository
 import com.example.data.local.NudgeDatabase
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -17,11 +18,18 @@ class NudgeLoopApplication : Application() {
     val modeDataStore: AppModeDataStore by lazy { AppModeDataStore(this) }
     val localRepo: LocalRoomRepository by lazy { LocalRoomRepository(database) }
 
-    val firestore: FirebaseFirestore by lazy {
-        FirebaseFirestore.getInstance(getString(R.string.firestore_database_id))
+    val isFirebaseAvailable: Boolean
+        get() = FirebaseApp.getApps(this).isNotEmpty()
+
+    val firestore: FirebaseFirestore? by lazy {
+        if (isFirebaseAvailable) {
+            FirebaseFirestore.getInstance(getString(R.string.firestore_database_id))
+        } else {
+            null
+        }
     }
 
-    val cloudRepo: FirestoreRepository by lazy { FirestoreRepository(firestore) }
+    val cloudRepo: FirestoreRepository? by lazy { firestore?.let { FirestoreRepository(it) } }
     val toneManager: NotificationToneManager by lazy { NotificationToneManager(this) }
 
     override fun onCreate() {
@@ -30,7 +38,7 @@ class NudgeLoopApplication : Application() {
     }
 
     fun repositoryForActiveSession(): ReminderRepository {
-        val uid = Firebase.auth.currentUser?.uid
+        val uid = if (isFirebaseAvailable) Firebase.auth.currentUser?.uid else null
         return ReminderRepository(
             userId = uid,
             localRepo = localRepo,
