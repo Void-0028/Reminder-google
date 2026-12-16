@@ -73,8 +73,8 @@ class ReminderRepository(
     }
 
     suspend fun importBackup(envelope: BackupEnvelope, mode: ImportMode): Result<Unit> =
-        if (!userId.isNullOrBlank()) {
-            cloudRepo.importAll(envelope.tasks, envelope.preferences, envelope.streakLogs, mode)
+        if (isCloudMode) {
+            cloudRepo!!.importAll(envelope.tasks, envelope.preferences, envelope.streakLogs, mode)
         } else {
             localRepo.importAll(envelope.tasks, envelope.preferences, envelope.streakLogs, mode)
         }
@@ -84,10 +84,10 @@ class ReminderRepository(
     }
 
     suspend fun migrateLocalToCloud(): Result<Int> {
-        if (userId.isNullOrBlank()) return Result.failure(IllegalStateException("Not signed in"))
+        if (!isCloudMode) return Result.failure(IllegalStateException("Cloud sync not available"))
         val tasks = localRepo.getAllTasksOnce()
         val prefs = localRepo.getPreferencesOnce()
         val logs = localRepo.getStreakLogsOnce()
-        return cloudRepo.importAll(tasks, prefs, logs, ImportMode.MERGE).map { tasks.size }
+        return cloudRepo!!.importAll(tasks, prefs, logs, ImportMode.MERGE).map { tasks.size }
     }
 }
