@@ -1,0 +1,30 @@
+name: Sync Upstream (BLACKSTORM-18/Reminder-google)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch and merge upstream main
+        run: |
+          git remote add upstream https://github.com/BLACKSTORM-18/Reminder-google.git
+          git fetch upstream main
+          git merge upstream/main --no-edit || (git checkout --ours .github/workflows/ app/build.gradle.kts && git add -A && git commit -m "Sync upstream BLACKSTORM-18/Reminder-google")
+
+      - name: Push to origin main
+        run: git push origin main
