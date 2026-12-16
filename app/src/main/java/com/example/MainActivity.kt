@@ -95,17 +95,24 @@ private fun NudgeAppRoot() {
     val themeMode by app.modeDataStore.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
     val useDynamicColor by app.modeDataStore.useDynamicColor.collectAsStateWithLifecycle(initialValue = false)
 
-    var firebaseUser by remember { mutableStateOf(Firebase.auth.currentUser) }
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            firebaseUser = auth.currentUser
+    val isFirebaseAvailable = remember { app.isFirebaseAvailable }
+    var firebaseUser by remember {
+        mutableStateOf(if (isFirebaseAvailable) Firebase.auth.currentUser else null)
+    }
+    DisposableEffect(isFirebaseAvailable) {
+        if (!isFirebaseAvailable) {
+            onDispose {}
+        } else {
+            val listener = FirebaseAuth.AuthStateListener { auth ->
+                firebaseUser = auth.currentUser
+            }
+            Firebase.auth.addAuthStateListener(listener)
+            onDispose { Firebase.auth.removeAuthStateListener(listener) }
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
 
-    LaunchedEffect(accountMode) {
-        if (accountMode == AccountMode.SIGNED_IN && firebaseUser == null) {
+    LaunchedEffect(accountMode, isFirebaseAvailable) {
+        if (isFirebaseAvailable && accountMode == AccountMode.SIGNED_IN && firebaseUser == null) {
             attemptAutoSignIn(
                 context = context,
                 credentialManager = CredentialManager.create(context),
