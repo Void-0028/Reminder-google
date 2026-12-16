@@ -12,46 +12,46 @@ import kotlinx.coroutines.flow.Flow
 class ReminderRepository(
     private val userId: String?,
     private val localRepo: LocalRoomRepository,
-    private val cloudRepo: FirestoreRepository
+    private val cloudRepo: FirestoreRepository?
 ) {
-    val isCloudMode: Boolean get() = !userId.isNullOrBlank()
+    val isCloudMode: Boolean get() = !userId.isNullOrBlank() && cloudRepo != null
 
     fun observeTasks(): Flow<List<ReminderTask>> =
-        if (!userId.isNullOrBlank()) cloudRepo.observeTasks(userId) else localRepo.observeTasks()
+        if (isCloudMode) cloudRepo!!.observeTasks(userId!!) else localRepo.observeTasks()
 
     fun observePreferences(): Flow<UserPreferences> =
-        if (!userId.isNullOrBlank()) cloudRepo.observePreferences(userId) else localRepo.observePreferences()
+        if (isCloudMode) cloudRepo!!.observePreferences(userId!!) else localRepo.observePreferences()
 
     fun observeStreakLogs(): Flow<List<StreakLog>> =
-        if (!userId.isNullOrBlank()) cloudRepo.observeStreakLogs(userId) else localRepo.observeStreakLogs()
+        if (isCloudMode) cloudRepo!!.observeStreakLogs(userId!!) else localRepo.observeStreakLogs()
 
     suspend fun getAllTasksOnce(): Result<List<ReminderTask>> =
-        if (!userId.isNullOrBlank()) cloudRepo.getAllTasksOnce() else Result.success(localRepo.getAllTasksOnce())
+        if (isCloudMode) cloudRepo!!.getAllTasksOnce() else Result.success(localRepo.getAllTasksOnce())
 
     suspend fun getTaskById(taskId: String): Result<ReminderTask?> =
-        if (!userId.isNullOrBlank()) cloudRepo.getTaskById(taskId) else Result.success(localRepo.getTaskById(taskId))
+        if (isCloudMode) cloudRepo!!.getTaskById(taskId) else Result.success(localRepo.getTaskById(taskId))
 
     suspend fun getPreferencesOnce(): Result<UserPreferences> =
-        if (!userId.isNullOrBlank()) cloudRepo.getPreferencesOnce() else Result.success(localRepo.getPreferencesOnce())
+        if (isCloudMode) cloudRepo!!.getPreferencesOnce() else Result.success(localRepo.getPreferencesOnce())
 
     suspend fun upsertTask(task: ReminderTask): Result<Unit> =
-        if (!userId.isNullOrBlank()) cloudRepo.upsertTask(task) else localRepo.upsertTask(task)
+        if (isCloudMode) cloudRepo!!.upsertTask(task) else localRepo.upsertTask(task)
 
     suspend fun deleteTask(taskId: String): Result<Unit> =
-        if (!userId.isNullOrBlank()) cloudRepo.deleteTask(taskId) else localRepo.deleteTask(taskId)
+        if (isCloudMode) cloudRepo!!.deleteTask(taskId) else localRepo.deleteTask(taskId)
 
     suspend fun savePreferences(prefs: UserPreferences): Result<Unit> =
-        if (!userId.isNullOrBlank()) cloudRepo.savePreferences(prefs) else localRepo.savePreferences(prefs)
+        if (isCloudMode) cloudRepo!!.savePreferences(prefs) else localRepo.savePreferences(prefs)
 
     suspend fun addStreakLog(log: StreakLog): Result<Unit> =
-        if (!userId.isNullOrBlank()) cloudRepo.addStreakLog(log) else localRepo.addStreakLog(log)
+        if (isCloudMode) cloudRepo!!.addStreakLog(log) else localRepo.addStreakLog(log)
 
     suspend fun exportBackup(): Result<BackupEnvelope> {
         return try {
             val tasks = getAllTasksOnce().getOrThrow()
             val prefs = getPreferencesOnce().getOrThrow()
-            val logs = if (!userId.isNullOrBlank()) {
-                cloudRepo.getStreakLogsOnce().getOrThrow()
+            val logs = if (isCloudMode) {
+                cloudRepo!!.getStreakLogsOnce().getOrThrow()
             } else {
                 localRepo.getStreakLogsOnce()
             }
